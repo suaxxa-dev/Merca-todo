@@ -96,7 +96,8 @@ async function initDb() {
       tipo         TEXT    DEFAULT 'nuevo',
       cat          TEXT    NOT NULL,
       sku          TEXT    NOT NULL UNIQUE,
-      stock        INTEGER DEFAULT 0
+      stock        INTEGER DEFAULT 0,
+      temas        TEXT    DEFAULT ''
     )
   `);
 
@@ -106,6 +107,11 @@ async function initDb() {
   } catch (e) {
     // Si ya existe, fallará silenciosamente
   }
+
+  // Migración: Asegurar que la columna 'temas' exista
+  try {
+    db.run("ALTER TABLE productos ADD COLUMN temas TEXT DEFAULT ''");
+  } catch (e) {}
 
   db.run(`
     CREATE TABLE IF NOT EXISTS carrito (
@@ -551,12 +557,13 @@ function createProduct(p) {
   const pLabel = p.precioLabel !== undefined ? p.precioLabel : p.precio_label;
   const dPct = p.descPct !== undefined ? p.descPct : (p.desc_pct || 0);
   const pBadge = p.promoBadge !== undefined ? p.promoBadge : (p.promo_badge || '');
+  const pTemas = p.temas !== undefined ? p.temas : '';
 
   try {
     runSql(`
-      INSERT INTO productos (id, nombre, precio_num, precio_label, img, stars, desc_pct, promo_badge, marca, tipo, cat, sku, stock)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
-    `, [p.id, p.nombre, pNum, pLabel, p.img, p.stars || 5, dPct, pBadge, p.marca || '', p.tipo || 'nuevo', p.cat, p.sku, p.stock || 0]);
+      INSERT INTO productos (id, nombre, precio_num, precio_label, img, stars, desc_pct, promo_badge, marca, tipo, cat, sku, stock, temas)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+    `, [p.id, p.nombre, pNum, pLabel, p.img, p.stars || 5, dPct, pBadge, p.marca || '', p.tipo || 'nuevo', p.cat, p.sku, p.stock || 0, pTemas]);
     return { ok: true };
   } catch (err) {
     if (err.message && err.message.includes('UNIQUE')) {
@@ -576,16 +583,16 @@ function updateProduct(id, p, adminId) {
 
   const sets = [];
   const values = [];
-  const fields = ['nombre', 'precioNum', 'precioLabel', 'img', 'stars', 'descPct', 'promoBadge', 'marca', 'tipo', 'cat', 'sku', 'stock'];
+  const fields = ['nombre', 'precioNum', 'precioLabel', 'img', 'stars', 'descPct', 'promoBadge', 'marca', 'tipo', 'cat', 'sku', 'stock', 'temas'];
   
   fields.forEach(f => {
     let dbField = f;
     let val = p[f];
-    // Mapear camelCase a snake_case
-    if (f === 'precioNum') dbField = 'precio_num';
-    if (f === 'precioLabel') dbField = 'precio_label';
-    if (f === 'descPct') dbField = 'desc_pct';
-    if (f === 'promoBadge') dbField = 'promo_badge';
+    // Mapear camelCase a snake_case y aceptar ambos formatos
+    if (f === 'precioNum') { dbField = 'precio_num'; if (val === undefined) val = p.precio_num; }
+    if (f === 'precioLabel') { dbField = 'precio_label'; if (val === undefined) val = p.precio_label; }
+    if (f === 'descPct') { dbField = 'desc_pct'; if (val === undefined) val = p.desc_pct; }
+    if (f === 'promoBadge') { dbField = 'promo_badge'; if (val === undefined) val = p.promo_badge; }
 
     if (val !== undefined) {
       sets.push(`${dbField} = ?`);

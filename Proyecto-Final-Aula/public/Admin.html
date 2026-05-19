@@ -245,6 +245,19 @@
                         <label for="p-stock">Stock Disponible</label>
                         <input type="number" id="p-stock" name="stock" min="0" required placeholder="Cantidad en bodega">
                     </div>
+                    <div class="form-group">
+                        <label for="p-marca">Marca (opcional)</label>
+                        <select id="p-marca" name="marca">
+                            <option value="">Seleccione una categoría primero...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Temas/Subcategorías</label>
+                        <div id="p-temas-container" style="display:flex; flex-wrap:wrap; gap:10px; background:#f9f9f9; padding:10px; border:1px solid #ddd; border-radius:6px; max-height: 100px; overflow-y: auto;">
+                            <span style="color:#666; font-size:14px;">Seleccione una categoría primero...</span>
+                        </div>
+                        <input type="hidden" id="p-temas" name="temas">
+                    </div>
                 </div>
 
                 <div class="form-footer">

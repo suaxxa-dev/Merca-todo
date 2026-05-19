@@ -95,6 +95,11 @@
                 // Aseguramos que la categoría existe en el objeto
                 if (catKey && !CATALOG[catKey]) CATALOG[catKey] = [];
                 if (catKey) {
+                    let secs = [];
+                    if (catKey === 'moda') secs = ['hombre', 'mujer'];
+                    else if (catKey === 'accesorios') secs = ['accesorios'];
+                    else if (catKey === 'deportes') secs = ['deportes'];
+                    
                     CATALOG[catKey].push({
                         id: p.id,
                         nombre: p.nombre,
@@ -109,7 +114,8 @@
                         cat: p.cat,
                         sku: p.sku,
                         stock: p.stock || 0,
-                        secciones: ['hombre', 'mujer', 'accesorios', 'deportes'] 
+                        temas: (p.temas || '').split(',').map(s => s.trim()).filter(Boolean),
+                        secciones: secs 
                     });
                 }
             });
@@ -476,7 +482,18 @@
             if (selectedTipos.length === 0) return false;
             if (selectedTipos.indexOf(p.tipo) === -1) return false;
 
-            if (hasMarcaFilter && selectedMarcas.indexOf(p.marca) === -1) return false;
+            if (hasMarcaFilter) {
+                var matchMarca = false;
+                if (selectedMarcas.indexOf(p.marca) !== -1) {
+                    matchMarca = true;
+                } else if (selectedMarcas.indexOf('Otros') !== -1) {
+                    var catBrands = BRANDS_BY_CATEGORY[p._catKey] || [];
+                    if (!p.marca || catBrands.indexOf(p.marca) === -1) {
+                        matchMarca = true;
+                    }
+                }
+                if (!matchMarca) return false;
+            }
 
             var deptoBoxes = document.querySelectorAll('.filter-depto');
             if (deptoBoxes.length > 0) {
@@ -492,10 +509,14 @@
             if (hasSubFilter) {
                 var temas = p.temas || [];
                 var hit = false;
-                for (var i = 0; i < temas.length; i++) {
-                    if (selectedSubs.indexOf(temas[i]) !== -1) {
-                        hit = true;
-                        break;
+                if (temas.length === 0) {
+                    hit = true;
+                } else {
+                    for (var i = 0; i < temas.length; i++) {
+                        if (selectedSubs.indexOf(temas[i]) !== -1) {
+                            hit = true;
+                            break;
+                        }
                     }
                 }
                 if (!hit) return false;

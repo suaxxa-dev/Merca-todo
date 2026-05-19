@@ -17,6 +17,78 @@
     const headerTitle = document.querySelector('.header-left h2');
     const headerDesc = document.querySelector('.header-left p');
 
+    const ADMIN_BRANDS = {
+        tecnologia: ['Samsung', 'Apple', 'Xiaomi', 'Dell', 'LG', 'Lenovo', 'Otros'],
+        hogar: ['IKEA', 'Philips', 'Black+Decker', 'Nitori', 'Otros'],
+        moda: ['Nike', 'Adidas', 'Zara', 'Reebok', 'Otros'],
+        herramientas: ['Bosch', 'DeWalt', 'Stanley', 'Makita', 'Otros'],
+        deportes: ['Nike', 'Adidas', 'Puma', 'Under Armour', 'Otros'],
+        accesorios: ['Casio', 'Ray-Ban', 'Rolex', 'Oakley', 'Otros']
+    };
+
+    const ADMIN_SUBCATS = {
+        tecnologia: ['entretenimiento', 'futbol', 'electrodomesticos'],
+        hogar: ['cocina', 'dormitorio', 'decoracion', 'sala'],
+        moda: ['ropa', 'calzado', 'accesorios'],
+        herramientas: ['electricas', 'manuales', 'medicion'],
+        deportes: ['ropa', 'calzado', 'equipamiento'],
+        accesorios: ['relojes', 'gafas', 'joyeria']
+    };
+
+    function updateDynamicSelectors(catValue, selectedMarca = '', selectedTemasStr = '') {
+        if (!catValue) return;
+        const catKey = catValue.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+        
+        const marcaSelect = document.getElementById('p-marca');
+        const temasContainer = document.getElementById('p-temas-container');
+        if (!marcaSelect || !temasContainer) return;
+
+        marcaSelect.innerHTML = '<option value="">Sin marca asignada...</option>';
+        temasContainer.innerHTML = '';
+
+        const brands = ADMIN_BRANDS[catKey] || [];
+        brands.forEach(b => {
+            const opt = document.createElement('option');
+            opt.value = b;
+            opt.textContent = b;
+            if (b === selectedMarca) opt.selected = true;
+            marcaSelect.appendChild(opt);
+        });
+        if (selectedMarca && brands.indexOf(selectedMarca) === -1) {
+            const opt = document.createElement('option');
+            opt.value = selectedMarca;
+            opt.textContent = selectedMarca + ' (Personalizada)';
+            opt.selected = true;
+            marcaSelect.appendChild(opt);
+        }
+
+        const subcats = ADMIN_SUBCATS[catKey] || [];
+        const selectedTemasArr = selectedTemasStr.split(',').map(s => s.trim()).filter(Boolean);
+        
+        if (subcats.length === 0) {
+            temasContainer.innerHTML = '<span style="color:#999; font-size:14px;">No hay subcategorías...</span>';
+        } else {
+            subcats.forEach(s => {
+                const lbl = document.createElement('label');
+                lbl.style.display = 'flex';
+                lbl.style.alignItems = 'center';
+                lbl.style.gap = '5px';
+                lbl.style.fontSize = '14px';
+                lbl.style.cursor = 'pointer';
+                
+                const cb = document.createElement('input');
+                cb.type = 'checkbox';
+                cb.value = s;
+                cb.className = 'admin-tema-cb';
+                if (selectedTemasArr.includes(s)) cb.checked = true;
+                
+                lbl.appendChild(cb);
+                lbl.appendChild(document.createTextNode(s.charAt(0).toUpperCase() + s.slice(1)));
+                temasContainer.appendChild(lbl);
+            });
+        }
+    }
+
     // Inicializar
     async function init() {
         const session = await checkSession();
@@ -371,10 +443,19 @@
             document.getElementById('edit-id').value = '';
             modalTitle.textContent = 'Nuevo Producto';
             modal.classList.add('active');
+            updateDynamicSelectors(document.getElementById('p-cat').value);
         });
+
+        const catSelect = document.getElementById('p-cat');
+        if (catSelect) {
+            catSelect.addEventListener('change', (e) => updateDynamicSelectors(e.target.value));
+        }
 
         productForm.addEventListener('submit', async (e) => {
             e.preventDefault();
+            const checkedTemas = Array.from(document.querySelectorAll('.admin-tema-cb:checked')).map(cb => cb.value);
+            document.getElementById('p-temas').value = checkedTemas.join(',');
+            
             const formData = new FormData(productForm);
             const data = Object.fromEntries(formData.entries());
             data.precio_num = parseFloat(data.precio_num);
@@ -430,6 +511,7 @@
         document.getElementById('p-promo').value = p.promo_badge;
         document.getElementById('p-desc-pct').value = p.desc_pct || 0;
         document.getElementById('p-stock').value = p.stock || 0;
+        updateDynamicSelectors(p.cat, p.marca || '', p.temas || '');
         modalTitle.textContent = 'Editar Producto';
         modal.classList.add('active');
     };
